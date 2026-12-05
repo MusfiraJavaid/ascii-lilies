@@ -842,6 +842,57 @@
   if (params.has('p')) colourSet = clamp(parseInt(params.get('p'), 10) || 0, 0, COLOUR_SETS.length - 1);
   if (params.has('t')) startedAt -= (parseFloat(params.get('t')) || 0) * 1000;
 
+  // ======================================================================
+  // 7. Background song
+  // ======================================================================
+  // Plays song.mp3 (put it in the same folder as index.html) on a loop in the
+  // background. There are no buttons or players on screen.
+  // If there is no song.mp3 (like on the public GitHub link, where the full
+  // song can't be uploaded), it plays Apple Music's official 30-second preview
+  // of "We Found Love" instead, streamed from Apple's own servers.
+  // Browsers don't allow sound until the viewer has clicked, tapped or pressed
+  // a key on the page, so the song starts on that first click or key press,
+  // and the bloom restarts so the flowers open with the music.
+
+  const APPLE_PREVIEW = 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b0/4a/30/b04a30d4-edb9-a31c-2a0d-255c9c0a1b23/mzaf_6763945702626450264.plus.aac.p.m4a';
+  const APPLE_PAGE = 'https://music.apple.com/us/album/we-found-love-feat-calvin-harris/1440758930?i=1440758945';
+
+  const song = new Audio('song.mp3');
+  song.loop = true;
+  let usingPreview = false;
+
+  function switchToPreview() {
+    if (usingPreview) return;
+    usingPreview = true;
+    song.src = APPLE_PREVIEW;
+    // a small credit for the preview, as Apple asks
+    const credit = document.createElement('a');
+    credit.id = 'credit';
+    credit.href = APPLE_PAGE;
+    credit.target = '_blank';
+    credit.rel = 'noopener';
+    credit.textContent = '♪ We Found Love – Rihanna ft. Calvin Harris · preview via Apple Music';
+    document.body.appendChild(credit);
+    if (songStarted) song.play().catch(() => {});
+  }
+  song.addEventListener('error', switchToPreview); // song.mp3 missing
+  song.volume = 0.8;
+  let songStarted = false;
+
+  function startSong() {
+    if (songStarted) return;
+    songStarted = true;
+    song.play().then(replay).catch(() => { songStarted = false; }); // try again next click if blocked
+  }
+  window.addEventListener('pointerdown', startSong);
+  window.addEventListener('keydown', startSong);
+
+  // Pause when the tab is hidden, carry on when it comes back.
+  document.addEventListener('visibilitychange', () => {
+    if (!songStarted) return;
+    if (document.hidden) song.pause(); else song.play().catch(() => {});
+  });
+
   fitToWindow();
   requestAnimationFrame(tick);
 })();

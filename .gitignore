@@ -1,0 +1,4 @@
+# your own music file stays on your computer, never uploaded
+*.mp3
+*.m4a
+*.wav
